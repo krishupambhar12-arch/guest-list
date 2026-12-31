@@ -1,0 +1,116 @@
+<!doctype html><html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Wedding List</title><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#111827">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#F3F4F6;color:#111827;font:14px/1.45 system-ui,sans-serif}[hidden]{display:none!important}
+header{display:flex;justify-content:space-between;align-items:center;background:#111827;color:#fff;padding:calc(10px + env(safe-area-inset-top)) 20px 10px}h1{margin:0;font-size:20px}h2{margin:0 0 10px;font-size:16px}
+input,select,textarea,button,.b{font:inherit;min-height:44px;border-radius:8px;border:1px solid #D1D5DB;background:#fff;color:#111827;padding:8px 12px}input,select,textarea{width:100%;font-size:16px}
+button,.b{cursor:pointer;font-weight:600;display:inline-flex;align-items:center;justify-content:center}.p{background:#1D4ED8;border-color:#1D4ED8;color:#fff}.g{background:#166534;border-color:#166534;color:#fff}
+.wrap{display:grid;grid-template-columns:320px minmax(0,1fr);gap:16px;padding:16px;max-width:1400px;margin:auto;align-items:start}aside,section{min-width:0}
+.card{background:#fff;border:1px solid #E5E7EB;border-radius:10px;padding:14px;margin-bottom:12px}.col{display:flex;flex-direction:column;gap:10px}.s{color:#4B5563;font-size:13px}
+#stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}#stats div{background:#fff;border:1px solid #E5E7EB;border-radius:10px;padding:10px;overflow-wrap:anywhere}#stats b{display:block;font-size:22px}
+.bar{display:flex;gap:8px;margin-bottom:10px}.bar input{flex:1;min-width:0}
+table{width:100%;border-collapse:collapse;background:#fff}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid #E5E7EB;overflow-wrap:anywhere}th{font-size:13px;color:#4B5563}
+.st{border-radius:20px;background:#FEF3C7;border-color:#FCD34D;font-size:13px}.st.done{background:#DCFCE7;border-color:#86EFAC}.acts{display:flex;gap:6px;flex-wrap:wrap}
+nav{display:none}#lock{position:fixed;inset:0;z-index:9;background:#111827;display:flex;align-items:center;justify-content:center;padding:20px}#lock form{width:100%;max-width:320px}
+@media(max-width:1100px){thead{display:none}table,tbody,tr,td{display:block}table{background:none}tr{background:#fff;border:1px solid #E5E7EB;border-radius:10px;padding:8px;margin-bottom:10px}td{border:0;padding:4px 6px;display:flex;justify-content:space-between;align-items:center;gap:10px}td::before{content:attr(data-l);color:#4B5563;font-size:13px}td.acts{justify-content:stretch}td.acts button{flex:1}}
+@media(max-width:760px){.wrap{display:block;padding:12px 12px 90px}body[data-v=guests] [data-tab]:not([data-tab=guests]),body[data-v=add] [data-tab]:not([data-tab=add]),body[data-v=invite] [data-tab]:not([data-tab=invite]){display:none!important}
+nav{display:flex;position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #D1D5DB;padding:8px 8px calc(8px + env(safe-area-inset-bottom));gap:8px}nav button{flex:1}nav button.on{background:#111827;color:#fff}}
+@media(max-width:760px){header{position:sticky;top:0;z-index:5}#stats{grid-template-columns:repeat(auto-fit,minmax(100px,1fr))}td.acts{display:grid;grid-template-columns:1fr 1fr}td.acts::before{content:none}}
+.col label{display:block}.col label.b{display:inline-flex}
+</style></head><body data-v="guests">
+<div id="lock" hidden><form id="pinform" class="card col"><h2 id="locktitle">Enter PIN</h2><input id="pin" type="password" inputmode="numeric" pattern="[0-9]{4,8}" required aria-label="PIN, 4 to 8 digits" placeholder="4 to 8 digits"><button class="p">Continue</button><button type="button" id="forgot">Forgot PIN</button></form></div>
+<header><h1>Wedding List</h1><button id="logout">Log out</button></header>
+<div class="wrap"><aside>
+<div id="stats" data-tab="guests"></div>
+<div class="card col" data-tab="invite"><h2>Invitation</h2><label class="b">Choose PDF file<input type="file" id="pdf" accept=".pdf,application/pdf" hidden></label><div class="s" id="pdfname"></div><label>Message ({name} adds the guest name)<textarea id="msg" rows="5"></textarea></label></div>
+<div class="card" data-tab="add" id="formbox"><h2>Add guest</h2><form id="form" class="col"><label>Name<input id="n" required></label><label>Phone number<input id="m" type="tel" required></label><label>Family members<input id="f" type="number" min="1" value="1" inputmode="numeric"></label><label>Section<select id="sec"></select></label><button class="p" id="save">Add guest</button><button type="button" id="addsec">Add section</button></form></div>
+</aside>
+<section data-tab="guests"><div class="bar"><input id="q" type="search" placeholder="Search by name or phone number" aria-label="Search"><button id="fbtn">Filter</button></div>
+<div class="bar" id="filters" hidden><select id="fsec" aria-label="Section filter"></select><select id="fstat" aria-label="Status filter"><option value="">All statuses</option><option value="0">Pending</option><option value="1">Completed</option></select></div>
+<table><thead><tr><th>No.</th><th>Name</th><th>Phone no.</th><th>Members</th><th>Section</th><th>Status</th><th>Send</th></tr></thead><tbody id="list"></tbody></table>
+<div class="bar" style="margin-top:12px;flex-wrap:wrap"><label class="b">Import CSV<input type="file" id="imp" accept=".csv,text/csv" hidden></label><button id="exp">Export CSV</button><button id="dl">Download PDF</button></div></section></div>
+<nav><button data-go="guests" class="on">Guests</button><button data-go="add">Add guest</button><button data-go="invite">Invitation</button></nav>
+<script>
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let data={guests:[],sections:['Family','Friends'],msg:'Dear {name},\nWe warmly invite you and your family to our wedding.'};
+try{Object.assign(data,JSON.parse(localStorage.getItem('wg'))||{})}catch(e){}
+let save=()=>{try{localStorage.setItem('wg',JSON.stringify(data))}catch(e){alert('Could not save. Export a CSV backup.')}};
+let filter='All',edit=null,pdf=null;
+function db(fn){const r=indexedDB.open('wg',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>fn(r.result.transaction('f','readwrite').objectStore('f'))}
+const showPdf=()=>$('pdfname').textContent=pdf?'Selected: '+pdf.name:'No PDF selected';
+db(s=>{const g=s.get('pdf');g.onsuccess=()=>{pdf=g.result||null;showPdf()}});
+$('pdf').onchange=e=>{const f=e.target.files[0];if(!f)return;pdf=f;showPdf();db(s=>s.put(f,'pdf'))};
+$('msg').value=data.msg;$('msg').oninput=e=>{data.msg=e.target.value;save()};
+const shown=()=>{const q=$('q').value.toLowerCase();return data.guests.filter(g=>(filter=='All'||g.section==filter)&&(!$('fstat').value||+!!g.sent==$('fstat').value)&&(g.name.toLowerCase().includes(q)||g.mobile.includes(q)))};
+function render(){
+ const sum=l=>l.reduce((t,g)=>t+g.members,0),nf=x=>x.toLocaleString('en-IN');
+ $('stats').innerHTML=[['Total',sum(data.guests)],...data.sections.map(s=>[s,sum(data.guests.filter(g=>g.section==s))])].map(([l,v])=>`<div><span class="s">${esc(l)} members</span><b>${nf(v)}</b></div>`).join('');
+ const keep=$('sec').value;$('sec').innerHTML=data.sections.map(s=>`<option>${esc(s)}</option>`).join('');if(data.sections.includes(keep))$('sec').value=keep;
+ $('fsec').innerHTML='<option value="All">All sections</option>'+data.sections.map(s=>`<option>${esc(s)}</option>`).join('');$('fsec').value=filter;
+ $('list').innerHTML=shown().map((g,i)=>`<tr data-id="${g.id}"><td data-l="No.">${i+1}</td><td data-l="Name"><b>${esc(g.name)}</b></td><td data-l="Phone">${esc(g.mobile)}</td><td data-l="Members">${g.members}</td><td data-l="Section">${esc(g.section)}</td><td data-l="Status"><button class="st ${g.sent?'done':''}" data-a="status">${g.sent?'Completed':'Pending'}</button></td><td class="acts"><button class="g" data-a="chat">WhatsApp</button><button class="p" data-a="open">Open chat</button><button data-a="edit">Edit</button><button data-a="del">Delete</button></td></tr>`).join('')||'<tr><td colspan="7">No guests to show. Add a guest or import a CSV file.</td></tr>';
+}
+$('q').oninput=render;
+$('fbtn').onclick=()=>$('filters').hidden=!$('filters').hidden;
+$('fsec').onchange=e=>{filter=e.target.value;render()};$('fstat').onchange=render;
+$('addsec').onclick=()=>{const v=(prompt('New section name')||'').trim();if(v&&v!='All'&&!data.sections.includes(v)){data.sections.push(v);save();render();$('sec').value=v}};
+const go=v=>{document.body.dataset.v=v;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.go==v));scrollTo(0,0)};
+document.querySelector('nav').onclick=e=>{if(e.target.dataset.go)go(e.target.dataset.go)};
+const phone=m=>{let d=m.replace(/\D/g,'').replace(/^0+/,'');return d.length==10?'91'+d:d};
+$('list').onclick=e=>{const a=e.target.dataset.a;if(!a)return;const g=data.guests.find(x=>x.id==e.target.closest('[data-id]').dataset.id);
+ const text=data.msg.replaceAll('{name}',g.name);
+ if(a=='del'){if(!confirm('Delete '+g.name+'?'))return;data.guests=data.guests.filter(x=>x!=g)}
+ else if(a=='open'){window.open('https://wa.me/'+phone(g.mobile)+'?text='+encodeURIComponent(text),'_blank')}
+ else if(a=='status'){g.sent=!g.sent}
+ else if(a=='edit'){edit=g.id;$('n').value=g.name;$('m').value=g.mobile;$('f').value=g.members;$('sec').value=g.section;$('save').textContent='Save changes';go('add');$('formbox').scrollIntoView();return}
+ else if(a=='chat'&&pdf&&navigator.canShare&&navigator.canShare({files:[new File([pdf],pdf.name,{type:'application/pdf'})]})){
+  navigator.clipboard?.writeText(text).catch(()=>{});
+  navigator.share({files:[new File([pdf],pdf.name,{type:'application/pdf'})],text}).then(()=>{g.sent=true;save();render()}).catch(err=>{if(err.name!='AbortError')alert('Could not share. Please try again.')});return}
+ else if(a=='chat'&&!pdf){alert('Choose the PDF file first (Invitation tab).');return}
+ else if(a=='chat'){window.open('https://wa.me/'+phone(g.mobile)+'?text='+encodeURIComponent(text),'_blank');g.sent=true}
+ else{if(!pdf)return alert('Choose the PDF file first.');const file=new File([pdf],pdf.name,{type:'application/pdf'});
+  if(!navigator.canShare||!navigator.canShare({files:[file]}))return alert('This browser cannot share files. Open in Chrome or Safari on your phone, or use WhatsApp.');
+  navigator.clipboard?.writeText(text).catch(()=>{});
+  navigator.share({files:[file],text}).then(()=>{g.sent=true;save();render()}).catch(()=>{});return}
+ save();render()};
+$('form').onsubmit=e=>{e.preventDefault();const name=$('n').value.trim(),mobile=$('m').value.trim();
+ if(!name||phone(mobile).length<11)return alert('Enter a name and a valid phone number.');
+ if(data.guests.some(g=>g.id!=edit&&phone(g.mobile)==phone(mobile))&&!confirm('This number is already in the list. Add anyway?'))return;
+ const v={name,mobile,members:+$('f').value||1,section:$('sec').value};
+ if(edit){const g=data.guests.find(x=>x.id==edit);if(g){if(g.mobile!=mobile)g.sent=false;Object.assign(g,v)}}else data.guests.push({id:Date.now()+''+Math.random().toString(36).slice(2),...v});
+ edit=null;$('form').reset();$('save').textContent='Add guest';save();render()};
+$('exp').onclick=()=>{const rows=[['Name','Mobile','Members','Section'],...data.guests.map(g=>[g.name,g.mobile,g.members,g.section])];
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\r\n')],{type:'text/csv'}));a.download='guest-list.csv';a.click()};
+function parse(t){const rows=[[]];let c='',q=false;for(let i=0;i<t.length;i++){const x=t[i];
+ if(q){if(x=='"'){if(t[i+1]=='"'){c+='"';i++}else q=false}else c+=x}else if(x=='"')q=true;else if(x==','){rows.at(-1).push(c);c=''}else if(x=='\n'){rows.at(-1).push(c);c='';rows.push([])}else if(x!='\r')c+=x}
+ rows.at(-1).push(c);return rows}
+$('imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;let added=0,skip=0;
+ for(const [n,m,f2,s] of parse((await f.text()).replace(/^\ufeff/,''))){
+  if(!n||!m||n.trim().toLowerCase()=='name')continue;
+  if(phone(m).length<11||data.guests.some(g=>phone(g.mobile)==phone(m)&&g.name==n.trim())){skip++;continue}
+  const section=(s||'').trim()||'Family';if(!data.sections.includes(section))data.sections.push(section);
+  data.guests.push({id:'i'+Date.now()+added,name:n.trim(),mobile:m.trim(),members:+f2||1,section});added++}
+ e.target.value='';save();render();alert(added+' guests imported, '+skip+' skipped.')};
+$('dl').onclick=()=>{const list=shown();if(!list.length)return alert('The list is empty.');if(!window.jspdf)return alert('Connect to the internet and reload to download the PDF.');
+ const doc=new jspdf.jsPDF({unit:'px',format:[794,1123],hotfixes:['px_scaling']});
+ for(let p=0;p*30<list.length;p++){const c=document.createElement('canvas');c.width=1588;c.height=2246;const x=c.getContext('2d');x.scale(2,2);x.fillStyle='#fff';x.fillRect(0,0,794,1123);x.fillStyle='#111827';
+  x.font='bold 22px system-ui';x.fillText('Wedding Guest List'+(filter=='All'?'':' - '+filter),40,55);
+  const line=(r,y,b)=>{x.font=(b?'bold ':'')+'14px system-ui';[[40,40],[85,270],[370,160],[545,70],[630,125]].forEach(([l,w],i)=>x.fillText(String(r[i]),l,y,w));x.fillRect(40,y+10,714,.5)};
+  line(['No.','Name','Mobile','Members','Section'],95,true);
+  list.slice(p*30,p*30+30).forEach((g,i)=>line([p*30+i+1,g.name,g.mobile,g.members,g.section],127+i*32));
+  if(p)doc.addPage([794,1123]);doc.addImage(c.toDataURL('image/jpeg',.92),'JPEG',0,0,794,1123)}
+ doc.save('guest-list.pdf')};
+render();
+
+const lock=()=>{$('locktitle').textContent=data.pin?'Enter PIN':'Set a new PIN';$('forgot').hidden=!data.pin;$('pin').value='';$('lock').hidden=false};
+$('pinform').onsubmit=e=>{e.preventDefault();const v=$('pin').value;if(data.pin&&v!=data.pin)return alert('Wrong PIN.');data.pin=v;save();try{sessionStorage.setItem('wgok','1')}catch(e){}$('lock').hidden=true};
+$('logout').onclick=()=>{try{sessionStorage.removeItem('wgok')}catch(e){}lock()};
+$('forgot').onclick=()=>{if(confirm('This erases the whole guest list and PDF on this device. Continue?')){localStorage.removeItem('wg');indexedDB.deleteDatabase('wg');location.reload()}};
+let ok;try{ok=sessionStorage.getItem('wgok')}catch(e){}if(!ok||!data.pin)lock();
+if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
+<script src="cloud.js"></script></body></html>
